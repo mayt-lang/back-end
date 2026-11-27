@@ -1,93 +1,84 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import { usuarioService } from "../services/usuarioService";
-import { lerUsuarioIdPersistido, persistirUsuarioId, } from './authStorage';
 
-const AuthContext = createContext();
+import { createContext, useContext, useEffect, useState } from 'react'
+
+import { registrarAoSessaoInvalida } from '../services/httpCliente'
+import { usuarioService } from '../services/usuarioService'
+import { lerToken, persistirToken } from './authStorage'
+
+const AuthContext = createContext(null)
 
 function AuthProvider({ children }) {
-  const [usuario, setUsuario] = useState(null);
-  const [carregando, setCarregando] = useState(true);
+  const [usuario, setUsuario] = useState(null)
 
   useEffect(() => {
-    let cancelado = false;
+    let cancelado = false
+
+    registrarAoSessaoInvalida(() => {
+      persistirToken(null)
+      setUsuario(null)
+    })
 
     async function hidratar() {
-      const usuarioIdPersistido = lerUsuarioIdPersistido();
+      if (!lerToken()) return
 
-      if (!usuarioIdPersistido)
-        return;
-
-      const encontrado = await usuarioService.buscarPorId(usuarioIdPersistido);
-
-      if (cancelado)
-        return;
-
-      if (encontrado) {
-        setUsuario(encontrado);
-      } else {
-        persistirUsuarioId(null);
+      try {
+        const conta = await usuarioService.buscarContaAtual()
+        if (!cancelado) setUsuario(conta)
+      } catch {
+        // A sessão inválida já foi tratada pelo httpClient
       }
     }
 
-    hidratar().finally(() => {
-      if (!cancelado && setCarregando) {
-        setCarregando(false);
-      }
-    });
+    hidratar()
 
     return () => {
-      cancelado = true;
-    };
-  }, []);
+      cancelado = true
+    }
+  }, [])
+
+  function abrirSessao(sessao) {
+    persistirToken(sessao.accessToken)
+    setUsuario(sessao.usuario)
+    return sessao.usuario
+  }
 
   async function login(email, senha) {
-    const encontrado = await usuarioService.verificarCredenciais(email, senha);
+    const sessao = await usuarioService.verificarCredenciais(email, senha)
 
-    if (!encontrado) {
-      return null;
+    if (!sessao) {
+      return null
     }
 
-    setUsuario(encontrado);
-    persistirUsuarioId(encontrado.id);
-    return encontrado;
+    return abrirSessao(sessao)
   }
 
   function logout() {
-    setUsuario(null);
-    persistirUsuarioId(null);
+    setUsuario(null)
+    persistirToken(null)
   }
 
   async function cadastrar(dados) {
-    const novoUsuario = await usuarioService.criar(dados);
-    setUsuario(novoUsuario);
-    persistirUsuarioId(novoUsuario.id);
-    return novoUsuario;
+    await usuarioService.criar(dados)
+    return login(dados.email, dados.senha)
   }
 
-  const valor = {
-    usuario,
-    autenticado: !!usuario,
-    carregando,
-    login,
-    logout,
-    cadastrar,
-  };
-
   return (
-    <AuthContext.Provider value={valor}>
+    <AuthContext.Provider
+      value={{
+        usuario,
+        setUsuario,
+        login,
+        logout,
+        cadastrar,
+      }}
+    >
       {children}
     </AuthContext.Provider>
-  );
+  )
 }
 
 function useAuth() {
-  const contexto = useContext(AuthContext);
-
-  if (!contexto) {
-    throw new Error("useAuth precisa ser usado dentro de um AuthProvider.");
-  }
-
-  return contexto;
+  return useContext(AuthContext)
 }
 
-export { AuthProvider, useAuth };
+export { AuthContext, AuthProvider, useAuth }

@@ -32,7 +32,7 @@
   /* ---- Cores de marca ("primitivas") ------------------------------------
    * Cada uma com seu par `on-<cor>` logo ao lado — nunca uma sem a outra. */
   --primary: #ef8c6f; /* coral — ação principal */
-  --primary-pressed: #d9755a; /* mesma cor, mais escura — hover/pressed */
+  --primary-pressed: #5d795c; /* mesma cor, mais escura — hover/pressed */
   --on-primary: var(--on-surface); /* era branco — falha AA, ver nota acima */
   --secondary: #8fb894; /* sálvia */
   --on-secondary: var(--on-surface);
@@ -42,7 +42,7 @@
   --on-success: var(--on-surface);
   --warning: #f3c267; /* mesmo valor de --accent */
   --on-warning: #4a3b31;
-  --danger: #e2777a; /* erro / ação destrutiva */
+  --danger: #ffffff; /* erro / ação destrutiva */
   --on-danger: var(--on-surface);
 
   /* ---- Tokens semânticos -------------------------------------------------
@@ -56,5 +56,5 @@
   --surface-page: var(--background);
   --surface-card: var(--surface);
   --border-subtle: var(--outline);
-  --focus-ring: var(--primary); /* contorno de foco de teclado */
+  --focus-ring: var(--on-surface); /* contorno de foco de teclado */
 }

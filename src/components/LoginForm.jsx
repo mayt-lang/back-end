@@ -1,34 +1,51 @@
-import React, { useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
-import { useAuth } from "../context/AuthContext"
-import { Button } from "./Button"
-import  {Card }from "./Card"
-import {Input} from "./Input"
-import styles from "../styles/components/LoginForm.module.css"
+
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
+import { Button } from './Button'
+import { Card } from './Card'
+import { Input } from './Input'
+import styles from '../styles/components/LoginForm.module.css'
 
 function LoginForm() {
-  const [email, setEmail] = useState("")
-  const [senha, setSenha] = useState("")
+  const [email, setEmail] = useState('')
+  const [senha, setSenha] = useState('')
+  const [erroCredenciais, setErroCredenciais] = useState(null)
+  const [carregando, setCarregando] = useState(false)
+
   const { login } = useAuth()
   const navigate = useNavigate()
-  const [erroCredenciais, setErroCredenciais] = useState(null)
 
   async function aoSubmeter(evento) {
-  evento.preventDefault()
+    evento.preventDefault()
+    setErroCredenciais(null)
 
-  setErroCredenciais(null)
+    if (!email.trim() || !senha) {
+      setErroCredenciais('Preencha o e-mail e a senha.')
+      return
+    }
 
-  const usuario = await login(email, senha)
+    setCarregando(true)
 
-  if (!usuario) {
-    setErroCredenciais("E-mail ou senha incorretos.")
-    return
+    try {
+      const usuario = await login(email.trim(), senha)
+
+      if (!usuario) {
+        setErroCredenciais('E-mail ou senha incorretos.')
+        return
+      }
+
+      navigate('/dashboard')
+    } catch (erro) {
+      setErroCredenciais(
+        erro.message || 'Não foi possível realizar o login.'
+      )
+    } finally {
+      setCarregando(false)
+    }
   }
 
-  navigate("/dashboard")
-}
-
-  return  (
+  return (
     <Card className={styles.card}>
       <h1 className={styles.titulo}>Entrar</h1>
 
@@ -55,14 +72,18 @@ function LoginForm() {
           onChange={(event) => setSenha(event.target.value)}
         />
 
-         {erroCredenciais && (
+        {erroCredenciais && (
           <p role="alert" className={styles.erroGeral}>
             {erroCredenciais}
           </p>
         )}
 
-        <Button type="submit" variant="primary">
-          Entrar
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={carregando}
+        >
+          {carregando ? 'Entrando...' : 'Entrar'}
         </Button>
       </form>
 
@@ -75,6 +96,6 @@ function LoginForm() {
       </p>
     </Card>
   )
+}
 
-
-} export { LoginForm } 
+export { LoginForm }

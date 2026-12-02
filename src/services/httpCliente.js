@@ -1,26 +1,34 @@
 import { lerToken } from '../context/authStorage'
+
 const URL_DA_API = import.meta.env.VITE_API_URL
-let aoSessaoInvalida = () => { }
+
+let aoSessaoInvalida = () => {}
+
 function registrarAoSessaoInvalida(funcao) {
-    aoSessaoInvalida = funcao
+  aoSessaoInvalida = funcao
 }
+
 class ErroHttp extends Error {
-    constructor(status, mensagem) {
-        super(mensagem)
-        this.name = 'ErroHttp'
-        this.status = status
-    }
+  constructor(status, mensagem) {
+    super(mensagem)
+    this.name = 'ErroHttp'
+    this.status = status
+  }
 }
+
 function montarUrl(caminho, consulta) {
-    const url = new URL(caminho, URL_DA_API)
-    for (const [chave, valor] of Object.entries(consulta ?? {})) {
-        if (valor !== undefined && valor !== null && valor !== '') {
-            url.searchParams.set(chave, valor)
-        }
+  const url = new URL(caminho, URL_DA_API)
+
+  for (const [chave, valor] of Object.entries(consulta ?? {})) {
+    if (valor !== undefined && valor !== null && valor !== '') {
+      url.searchParams.set(chave, valor)
     }
-    return url
+  }
+
+  return url
 }
- async function enviar(caminho, { metodo = 'GET', corpo, consulta } = {}) {
+
+async function enviar(caminho, { metodo = 'GET', corpo, consulta } = {}) {
   if (!URL_DA_API) {
     throw new Error(
       'VITE_API_URL não foi definida. Copie o .env.example para .env e reinicie o npm run dev.'
@@ -75,4 +83,10 @@ async function requisicao(caminho, opcoes) {
   return dados
 }
 
-export { requisicao, registrarAoSessaoInvalida, ErroHttp }
+async function requisicaoPaginada(caminho, opcoes) {
+  const { dados, resposta } = await enviar(caminho, opcoes)
+  const total = Number(resposta.headers.get('X-Total-Count') ?? dados?.length ?? 0)
+  return { itens: dados ?? [], total }
+}
+
+export { requisicao, requisicaoPaginada, registrarAoSessaoInvalida, ErroHttp }

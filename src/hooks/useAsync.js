@@ -1,34 +1,37 @@
+
 import { useCallback, useEffect, useState } from 'react'
- 
-function useAsync(funcaoAssincrona) {
-    const [dado, setDado] = useState(null)
-    const [carregando, setCarregando] = useState(true)
-    const [erro, setErro] = useState(null)
-    const [tentativa, setTentativa] = useState(0)
- 
-    useEffect(() => {
-        let cancelado = false
- 
-        setCarregando(true)
-        setErro(null)
- 
-        funcaoAssincrona()
-            .then((resultado) => !cancelado && setDado(resultado))
-            .catch((e) => !cancelado && setErro(e))
-            .finally(() => !cancelado && setCarregando(false))
- 
-        return () => {
-            cancelado = true
-        }
-    }, [funcaoAssincrona, tentativa])
- 
-    const recarregar = useCallback(
-        () => setTentativa((atual) => atual + 1),
-        []
-    )
- 
-    return { dado, carregando, erro, recarregar }
+
+function useAsync(operacao) {
+  const [dado, setDado] = useState(null)
+  const [carregando, setCarregando] = useState(false)
+  const [erro, setErro] = useState(null)
+
+  const executar = useCallback(async () => {
+    setCarregando(true)
+    setErro(null)
+
+    try {
+      const resultado = await operacao()
+      setDado(resultado)
+      return resultado
+    } catch (error) {
+      setErro(error)
+      return null
+    } finally {
+      setCarregando(false)
+    }
+  }, [operacao])
+
+  useEffect(() => {
+    executar()
+  }, [executar])
+
+  return {
+    dado,
+    carregando,
+    erro,
+    recarregar: executar,
+  }
 }
- 
+
 export { useAsync }
- 
